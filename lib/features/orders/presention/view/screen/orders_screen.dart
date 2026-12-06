@@ -2,6 +2,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shop_sphere_dashboard/core/funcation/funcations.dart';
 
 import 'package:shop_sphere_dashboard/core/service/setup_locator.dart';
 import 'package:shop_sphere_dashboard/core/utils/responsive_layout.dart';
@@ -91,7 +92,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ..getOrderLength(),
       child: Scaffold(
         appBar: !isDesktop
-            ? AppBar(
+            ? AppBar( leading: AppFuncations.showDrawer(context),
                 automaticallyImplyLeading: false,
                 title: const Text('Orders'),
               )

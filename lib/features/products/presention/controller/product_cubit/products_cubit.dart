@@ -10,8 +10,25 @@ class ProductsCubit extends Cubit<ProductsState> {
   ProductsCubit({required this.productsRepo}) : super(ProductsInitial());
 
   final ProductsRepo productsRepo;
-  final List<ProductModel> products = [];
+  final List<ProductEntity> products = [];
+  final List<ProductEntity> searchResults = [];
   ProductEntity? currentProduct;
+
+  void _updateCachedProduct(ProductEntity product) {
+    final productIndex = products.indexWhere(
+      (cachedProduct) => cachedProduct.pId == product.pId,
+    );
+    if (productIndex != -1) {
+      products[productIndex] = product;
+    }
+
+    final searchIndex = searchResults.indexWhere(
+      (cachedProduct) => cachedProduct.pId == product.pId,
+    );
+    if (searchIndex != -1) {
+      searchResults[searchIndex] = product;
+    }
+  }
 
   Future<void> getProducts() async {
     emit(ProductsLoading());
@@ -21,6 +38,9 @@ class ProductsCubit extends Cubit<ProductsState> {
         emit(ProductsFailer(errMessage: error.message));
       },
       (products) {
+        this.products
+          ..clear()
+          ..addAll(products);
         emit(GetProductsSuccess(products: products));
       },
     );
@@ -37,6 +57,7 @@ class ProductsCubit extends Cubit<ProductsState> {
 
     if (initialProduct != null) {
       currentProduct = initialProduct;
+      _updateCachedProduct(initialProduct);
       emit(ProductDetailsSuccess(product: initialProduct));
       return;
     }
@@ -49,6 +70,7 @@ class ProductsCubit extends Cubit<ProductsState> {
       },
       (product) {
         currentProduct = product;
+        _updateCachedProduct(product);
         emit(ProductDetailsSuccess(product: product));
       },
     );
@@ -73,7 +95,10 @@ class ProductsCubit extends Cubit<ProductsState> {
               product.description.toLowerCase().contains(normalizedQuery) ||
               product.category.toLowerCase().contains(normalizedQuery);
         }).toList();
-        emit(ProductsSearchSuccess(products: matches));
+        searchResults
+          ..clear()
+          ..addAll(matches);
+        emit(ProductsSearchSuccess(products: searchResults));
       },
     );
   }
@@ -92,7 +117,7 @@ class ProductsCubit extends Cubit<ProductsState> {
         emit(ProductsFailer(errMessage: error.message));
       },
       (r) async {
-        emit(const ProductsSuccess());
+        await getProducts();
       },
     );
   }
@@ -104,8 +129,11 @@ class ProductsCubit extends Cubit<ProductsState> {
       (error) {
         emit(ProductsFailer(errMessage: error.message));
       },
-      (r) {
+      (r) async {
+        products.removeWhere((product) => product.pId == dId);
+        searchResults.removeWhere((product) => product.pId == dId);
         emit(const ProductsSuccess());
+        await getProducts();
       },
     );
   }
@@ -120,8 +148,8 @@ class ProductsCubit extends Cubit<ProductsState> {
       (error) {
         emit(ProductsFailer(errMessage: error.message));
       },
-      (r) {
-        emit(const ProductsSuccess());
+      (r)async {
+      await  getProductById(productId: dId);
       },
     );
   }

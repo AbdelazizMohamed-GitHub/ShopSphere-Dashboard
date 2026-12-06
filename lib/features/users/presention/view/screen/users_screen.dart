@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shop_sphere_dashboard/core/funcation/funcations.dart';
 import 'package:shop_sphere_dashboard/core/service/setup_locator.dart';
 import 'package:shop_sphere_dashboard/core/utils/responsive_layout.dart';
 import 'package:shop_sphere_dashboard/core/widget/custom_error_widget.dart';
@@ -39,7 +40,8 @@ class _UsersScreenState extends State<UsersScreen> {
           return DefaultTabController(
             length: 2,
             child: Scaffold(
-              appBar: AppBar(
+              appBar: AppBar(              leading: AppFuncations.showDrawer(context),
+
                 automaticallyImplyLeading: false,
                 title: const Text("Users"),
                 bottom: TabBar(indicatorColor: Colors.white,labelColor: Colors.white,unselectedLabelColor: Colors.black

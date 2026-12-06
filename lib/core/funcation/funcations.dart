@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shop_sphere_dashboard/core/app/app_data.dart';
+import 'package:shop_sphere_dashboard/core/utils/responsive_layout.dart';
 import 'package:shop_sphere_dashboard/features/analytics/data/model/order_over_model.dart';
+import 'package:shop_sphere_dashboard/features/analytics/presention/view/screen/dashboard_layout.dart';
 
 class AppFuncations {
   static Color getStatusColor(String status) {
@@ -104,5 +106,13 @@ class AppFuncations {
   // دالة مساعدة للتحقق من نفس اليوم
   static bool isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+  static Widget showDrawer( BuildContext context){
+    if (ResponsiveLayout.isDesktop(context)) return const SizedBox.shrink();
+
+    return IconButton(
+      icon: const Icon(Icons.menu),
+      onPressed: () => DashBoardLayout.scaffoldKey .currentState?.openDrawer(),
+    );
   }
 }

@@ -29,6 +29,7 @@ class CustomOrdersFilters extends StatelessWidget {
             text: 'Select Status',
             isUpdate: false,
             categories: orderStauts
+                .where((status) => status != 'All')
                 .map((e) => e.toString())
                 .toList(),
             onCategorySelected: onStatusChanged,
@@ -41,7 +42,6 @@ class CustomOrdersFilters extends StatelessWidget {
             text: 'Select Price',
             isUpdate: false,
             categories: const [
-              'All',
               '0-100',
               '100-1000',
               '1000-more',

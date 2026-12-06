@@ -42,9 +42,9 @@ dependencies:
   fl_chart: ^1.2.0
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.1.1
   flutter_web_plugins:
     sdk: flutter
-  flutter_bloc: ^9.1.1
   get_it: ^9.3.0
   go_router: ^18.1.0
   google_sign_in: ^7.2.0
@@ -53,10 +53,11 @@ dependencies:
   intl: ^0.20.3
   shared_preferences: ^2.5.3
   skeletonizer: ^3.0.0
+  smooth_page_indicator: ^3.0.0
   supabase: ^2.16.5
   supabase_flutter: ^2.18.3
   syncfusion_flutter_charts: ^35.1.41
-  smooth_page_indicator: ^3.0.0
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
@@ -78,7 +79,6 @@ flutter:
   assets:
     - assets/images/
     - assets/firebase_service_account.json
-
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

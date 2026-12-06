@@ -14,7 +14,6 @@ import 'package:shop_sphere_dashboard/features/auth/data/model/user_model.dart';
 import 'package:shop_sphere_dashboard/features/auth/domain/entity/user_entity.dart';
 import 'package:shop_sphere_dashboard/features/orders/data/model/cart_model.dart';
 import 'package:shop_sphere_dashboard/features/products/data/model/product_model.dart';
-import 'package:shop_sphere_dashboard/features/orders/domain/entity/cart_entity.dart';
 import 'package:shop_sphere_dashboard/features/products/domain/entity/proudct_entity.dart';
 import 'package:shop_sphere_dashboard/features/orders/data/model/addres_model.dart';
 import 'package:shop_sphere_dashboard/features/orders/data/model/orer_model.dart';

@@ -32,7 +32,6 @@ class _NotificationScreenState extends State<AddNotificationScreen> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
 
-
   ProductEntity? selectedProduct;
 
   @override
@@ -68,10 +67,6 @@ class _NotificationScreenState extends State<AddNotificationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Send offer to ${widget.userName}',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
                   const SizedBox(height: 24),
                   CustomTextForm(
                     text: 'Notification Title *',
@@ -132,7 +127,7 @@ class _NotificationScreenState extends State<AddNotificationScreen> {
                       return CustomButton(
                         text: state is AddNotificationFailure
                             ? 'Retry'
-                            : 'Send To ${widget.userName}',
+                            : 'Send To ${widget.userName.split(' ').first.toString()}',
                         onPressed:
                             widget.fCM.trim().isEmpty ||
                                 widget.userName.trim().isEmpty
@@ -169,6 +164,4 @@ class _NotificationScreenState extends State<AddNotificationScreen> {
       ),
     );
   }
-  }
-
-  
+}

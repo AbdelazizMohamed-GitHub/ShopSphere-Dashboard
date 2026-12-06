@@ -5,22 +5,18 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shop_sphere_dashboard/core/app/app_data.dart';
 import 'package:shop_sphere_dashboard/core/app/app_routes.dart';
 import 'package:shop_sphere_dashboard/core/service/firestore_service.dart';
-import 'package:shop_sphere_dashboard/core/service/setup_locator.dart';
 import 'package:shop_sphere_dashboard/core/utils/responsive_layout.dart';
-import 'package:shop_sphere_dashboard/core/widget/custom_button.dart';
-import 'package:shop_sphere_dashboard/core/widget/custom_dropdown_menu.dart';
-import 'package:shop_sphere_dashboard/core/widget/custom_text_form.dart';
 import 'package:shop_sphere_dashboard/core/widget/warning.dart';
 import 'package:shop_sphere_dashboard/features/products/data/model/product_model.dart';
 import 'package:shop_sphere_dashboard/features/products/domain/entity/proudct_entity.dart';
 import 'package:shop_sphere_dashboard/features/products/presention/controller/product_cubit/products_cubit.dart';
 import 'package:shop_sphere_dashboard/features/products/presention/controller/product_cubit/products_state.dart';
-import 'package:shop_sphere_dashboard/features/products/data/repo_impl/products_repo_impl.dart';
-import 'package:shop_sphere_dashboard/features/products/presention/view/widget/custom_add_image.dart';
-import 'package:skeletonizer/skeletonizer.dart';
+import 'package:shop_sphere_dashboard/features/products/presention/view/widget/custom_add_product_form_widget.dart';
+import 'package:shop_sphere_dashboard/features/products/presention/view/widget/custom_product_error_widget.dart';
+import 'package:shop_sphere_dashboard/features/products/presention/view/widget/custom_product_loading_widget.dart';
+import 'package:shop_sphere_dashboard/features/products/presention/view/widget/custom_product_submit_button_widget.dart';
 import 'package:uuid/uuid.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -30,144 +26,234 @@ class AddProductScreen extends StatefulWidget {
     this.productEntity,
     this.productId,
   });
+
   final ProductEntity? productEntity;
   final String? productId;
   final bool isUpdate;
+
   @override
   State<AddProductScreen> createState() => _AddProductScreenState();
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
-  String? selectedCategory;
-  TextEditingController nameController = TextEditingController();
-  TextEditingController quantityController = TextEditingController();
-  TextEditingController priceController = TextEditingController();
-  TextEditingController descriptionController = TextEditingController();
-  int discount = 0;
-  Uint8List? imageFile;
-  String? _loadedProductId;
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _quantityController = TextEditingController();
+  final _priceController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final String _newProductId = const Uuid().v4();
+
+  String? _selectedCategory;
+  int _discount = 0;
+  Uint8List? _imageFile;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
+    final product = widget.productEntity;
+    if (product != null) {
+      _fillForm(product);
+    }
+    if (widget.isUpdate) {
+      final productId = widget.productId ?? product?.pId;
+      if (productId != null && productId.isNotEmpty) {
+        context.read<ProductsCubit>().getProductById(
+          productId: productId,
+          initialProduct: product,
+        );
+      }
+    }
   }
 
-  void _applyProduct(ProductEntity product) {
-    if (_loadedProductId == product.pId) return;
-    _loadedProductId = product.pId;
-    nameController.text = product.name;
-    quantityController.text = product.stock.toString();
-    priceController.text = product.price.toString();
-    descriptionController.text = product.description;
-    selectedCategory = product.category;
-    discount = product.discount;
+  void _fillForm(ProductEntity product) {
+    _nameController.text = product.name;
+    _quantityController.text = product.stock.toString();
+    _priceController.text = product.price.toString();
+    _descriptionController.text = product.description;
+    _selectedCategory = product.category;
+    _discount = product.discount;
   }
 
   @override
   void dispose() {
-    nameController.dispose();
-    quantityController.dispose();
-    priceController.dispose();
-    descriptionController.dispose();
+    _nameController.dispose();
+    _quantityController.dispose();
+    _priceController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
-  final formKey = GlobalKey<FormState>();
-  String dId = const Uuid().v4();
+  Future<void> _submitProduct(
+    BuildContext context,
+    ProductEntity? product,
+  ) async {
+    if (_isSubmitting || _formKey.currentState?.validate() != true) return;
+
+    if (_selectedCategory == null) {
+      Warning.showWarning(
+        context,
+        message: 'Please Select Product Category',
+        isError: true,
+      );
+      return;
+    }
+
+    if (!widget.isUpdate && _imageFile == null) {
+      Warning.showWarning(context, message: 'Please Add Image', isError: true);
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    final cubit = context.read<ProductsCubit>();
+
+    try {
+      final isUpdating = widget.isUpdate;
+      final user = isUpdating
+          ? null
+          : await FirestoreService(
+              firestore: FirebaseFirestore.instance,
+            ).getUserData();
+
+      if (!mounted) return;
+
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+      if (!isUpdating && currentUserId == null) {
+        setState(() => _isSubmitting = false);
+        Warning.showWarning(
+          context,
+          message: 'Please Login Again',
+          isError: true,
+        );
+        return;
+      }
+
+      final productData = ProductModel(
+        discount: _discount,
+        staffName: isUpdating ? product!.staffName : user!.name,
+        createdAt: isUpdating
+            ? (product!.createdAt ?? DateTime.now())
+            : DateTime.now(),
+        name: _nameController.text.trim(),
+        price: double.parse(_priceController.text),
+        stock: int.parse(_quantityController.text),
+        category: _selectedCategory!,
+        description: _descriptionController.text.trim(),
+        pId: isUpdating ? product!.pId : _newProductId,
+        sId: isUpdating ? product!.sId : currentUserId!,
+        imageUrl: isUpdating ? product!.imageUrl : '',
+        isFeatured: isUpdating ? product!.isFeatured : false,
+      );
+
+      if (isUpdating) {
+        await cubit.updateProduct(dId: product!.pId, data: productData);
+      } else {
+        await cubit.addProduct(product: productData, imageFile: _imageFile!);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      Warning.showWarning(context, message: error.toString(), isError: true);
+    }
+  }
+
+  void _handleProductsState(BuildContext context, ProductsState state) {
+    if (state is ProductDetailsSuccess) {
+      final wasSubmitting = _isSubmitting;
+      setState(() {
+        _fillForm(state.product);
+        _isSubmitting = false;
+      });
+
+      if (wasSubmitting) {
+        Warning.showWarning(context, message: 'Product Updated Successfully');
+        void _handleProductsState(BuildContext context, ProductsState state) {
+          if (state is ProductDetailsSuccess) {
+            final wasSubmitting = _isSubmitting;
+
+            setState(() {
+              _fillForm(state.product);
+              _isSubmitting = false;
+            });
+
+            if (wasSubmitting) {
+              Warning.showWarning(
+                context,
+                message: 'Product Updated Successfully',
+              );
+
+              context.go(AppRoutes.products);
+            }
+            return;
+          }
+        }
+      }
+      return;
+    }
+
+    if (state is ProductsFailer && _isSubmitting) {
+      setState(() => _isSubmitting = false);
+      Warning.showWarning(context, message: state.errMessage, isError: true);
+      return;
+    }
+
+    if (state is GetProductsSuccess && _isSubmitting) {
+      setState(() => _isSubmitting = false);
+      Warning.showWarning(context, message: 'Product Added Successfully');
+      context.go(AppRoutes.products);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) {
-        final cubit = ProductsCubit(productsRepo: getIt<ProductsRepoImpl>());
-        if (widget.isUpdate) {
-          final productId = widget.productId ?? widget.productEntity?.pId;
-          if (productId != null && productId.isNotEmpty) {
-            cubit.getProductById(
-              productId: productId,
-              initialProduct: widget.productEntity,
-            );
+    return BlocListener<ProductsCubit, ProductsState>(
+      listenWhen: (_, state) =>
+          state is ProductDetailsSuccess ||
+          state is ProductsFailer ||
+          state is GetProductsSuccess,
+      listener: _handleProductsState,
+      child: BlocBuilder<ProductsCubit, ProductsState>(
+        builder: (context, state) {
+          final product =
+              widget.productEntity ??
+              context.read<ProductsCubit>().currentProduct;
+
+          if (widget.isUpdate && product == null) {
+            return _buildProductLoadingOrError(context, state);
           }
-        }
-        return cubit;
-      },
-      child: Builder(
-        builder: (context) {
-          return BlocListener<ProductsCubit, ProductsState>(
-            listenWhen: (_, state) => state is ProductDetailsSuccess,
-            listener: (context, state) {
-              if (state is ProductDetailsSuccess) {
-                setState(() => _applyProduct(state.product));
-              }
-            },
-            child: BlocBuilder<ProductsCubit, ProductsState>(
-              builder: (context, state) {
-                final product =
-                    widget.productEntity ??
-                    context.read<ProductsCubit>().currentProduct;
-                if (widget.isUpdate && product == null) {
-                  if (state is ProductDetailsFailure) {
-                    return Scaffold(
-                      appBar: AppBar(
-                        automaticallyImplyLeading: false,
-                        title: const Text('Update Product'),
-                      ),
-                      body: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(state.errMessage),
-                            TextButton(
-                              onPressed: widget.productId == null
-                                  ? null
-                                  : () => context
-                                        .read<ProductsCubit>()
-                                        .getProductById(
-                                          productId: widget.productId!,
-                                        ),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  if (state is ProductsInitial) {
-                    return const Scaffold(
-                      body: Center(child: Text('A product ID is required.')),
-                    );
-                  }
-                  return Scaffold(
-                    appBar: AppBar(
-                      automaticallyImplyLeading: false,
-                      title: const Text('Update Product'),
+
+          final isDesktop = ResponsiveLayout.isDesktop(context);
+          return Scaffold(
+            appBar: isDesktop
+                ? null
+                : AppBar(
+                    automaticallyImplyLeading: false,
+                    title: Text(
+                      widget.isUpdate ? 'Update Product' : 'Add Product',
                     ),
-                    body: const Skeletonizer(
-                      enabled: true,
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('Product name'),
-                            SizedBox(height: 20),
-                            Text('Product description'),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }
-                if (product != null &&
-                    widget.isUpdate &&
-                    _loadedProductId != product.pId) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && _loadedProductId != product.pId) {
-                      setState(() => _applyProduct(product));
-                    }
-                  });
-                }
-                return _buildForm(context, product);
-              },
+                  ),
+            body: CustomAddProductFormWidget(
+              formKey: _formKey,
+              nameController: _nameController,
+              quantityController: _quantityController,
+              priceController: _priceController,
+              descriptionController: _descriptionController,
+              isUpdate: widget.isUpdate,
+              product: product,
+              selectedCategory: _selectedCategory,
+              discount: _discount,
+              onCategorySelected: (value) => _selectedCategory = value,
+              onDiscountSelected: (value) => _discount = value,
+              onImageSelected: (image) => _imageFile = image,
+              submitButton: CustomProductSubmitButtonWidget(
+                isLoading:
+                    _isSubmitting ||
+                    state is ProductsLoading ||
+                    state is ProductDetailsLoading,
+                hasError: state is ProductsFailer,
+                isUpdate: widget.isUpdate,
+                onPressed: () => _submitProduct(context, product),
+              ),
             ),
           );
         },
@@ -175,222 +261,36 @@ class _AddProductScreenState extends State<AddProductScreen> {
     );
   }
 
-  Widget _buildForm(BuildContext context, ProductEntity? product) {
-    final isDesktop = ResponsiveLayout.isDesktop(context);
-    double horizontalPadding = ResponsiveLayout.getHorizontalLargePadding(
-      context,
+  Widget _buildProductLoadingOrError(
+    BuildContext context,
+    ProductsState state,
+  ) {
+    final productId = widget.productId ?? widget.productEntity?.pId;
+    final appBar = AppBar(
+      automaticallyImplyLeading: false,
+      title: const Text('Update Product'),
     );
-    return Scaffold(
-      appBar: isDesktop
-          ? null
-          : AppBar(
-              automaticallyImplyLeading: false,
-              title: Text(widget.isUpdate ? "Update Product" : "Add Product"),
-            ),
-      body: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: 20,
-            ),
-            child: Column(
-              children: [
-                CustomTextForm(
-                  textController: nameController,
-                  pIcon: Icons.title,
-                  text: "Product Name",
-                  kType: TextInputType.text,
-                ),
-                const SizedBox(height: 15),
-                CustomTextForm(
-                  textController: quantityController,
-                  pIcon: Icons.numbers,
-                  text: "Product Quantity",
-                  kType: TextInputType.number,
-                ),
-                const SizedBox(height: 15),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: CustomTextForm(
-                        textController: priceController,
-                        pIcon: Icons.money_off_rounded,
-                        text: " Price",
-                        kType: TextInputType.number,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 1,
-                      child: CustomDropdown(
-                        isUpdate: widget.isUpdate,
-                        categories: const [
-                          '0',
-                          '5',
-                          '10',
-                          '20',
-                          '30',
-                          '40',
-                          '50',
-                          '60',
-                          '70',
-                          '80',
-                          '90',
-                          '100',
-                        ],
-                        onCategorySelected: (value) {
-                          discount = int.parse(value);
-                        },
-                        text: "Discount",
-                        productCategory: discount.toString(),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                CustomDropdown(
-                  text: "Product Category",
-                  productCategory: selectedCategory,
-                  isUpdate: widget.isUpdate,
-                  categories: AppData.appCategoryList
-                      .map((e) => e.toString())
-                      .toList(),
-                  onCategorySelected: (value) {
-                    selectedCategory = value;
-                  },
-                ),
-                const SizedBox(height: 15),
-                CustomTextForm(
-                  textController: descriptionController,
-                  pIcon: null,
-                  text: "Product Description",
-                  kType: TextInputType.text,
-                  lines: 4,
-                ),
-                const SizedBox(height: 15),
-                CustomAddImage(
-                  imageUrl: widget.isUpdate ? product!.imageUrl : "",
-                  onTap: (Uint8List file) {
-                    imageFile = file;
-                  },
-                ),
-                const SizedBox(height: 20),
-                BlocConsumer<ProductsCubit, ProductsState>(
-                  listener: (context, state) {
-                    if (state is ProductsFailer) {
-                      print("Error: ${state.errMessage}");
-                      Warning.showWarning(
-                        context,
-                        message: state.errMessage,
-                        isError: true,
-                      );
-                    }
-                    if (state is ProductsSuccess) {
-                      Warning.showWarning(
-                        context,
-                        message: widget.isUpdate
-                            ? "Product Updated Successfully"
-                            : "Product Added Successfully",
-                      );
-                      context.go(AppRoutes.products);
-                    }
-                  },
-                  builder: (context, state) {
-                    return state is ProductsLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : CustomButton(
-                            onPressed: () async {
-                              if (formKey.currentState!.validate() &&
-                                  selectedCategory != null) {
-                                if (imageFile != null || widget.isUpdate) {
-                                  final user = await FirestoreService(
-                                    firestore: FirebaseFirestore.instance,
-                                  ).getUserData();
 
-                                  final baseProduct = widget.isUpdate
-                                      ? ProductModel(
-                                          discount: discount,
-                                          staffName: product!.staffName,
-                                          createdAt:
-                                              product.createdAt ??
-                                              DateTime.now(),
-                                          name: nameController.text,
-                                          price: double.parse(
-                                            priceController.text,
-                                          ),
-                                          stock: int.parse(
-                                            quantityController.text,
-                                          ),
-                                          category: selectedCategory!,
-                                          description:
-                                              descriptionController.text,
-                                          pId: product.pId,
-                                          sId: product.sId,
-                                          imageUrl: product.imageUrl,
-                                          isFeatured: product.isFeatured,
-                                        )
-                                      : ProductModel(
-                                          discount: discount,
-                                          staffName: user.name,
-                                          createdAt: DateTime.now(),
-                                          name: nameController.text,
-                                          price: double.parse(
-                                            priceController.text,
-                                          ),
-                                          stock: int.parse(
-                                            quantityController.text,
-                                          ),
-                                          category: selectedCategory!,
-                                          description:
-                                              descriptionController.text,
-                                          pId: dId,
-                                          sId: FirebaseAuth
-                                              .instance
-                                              .currentUser!
-                                              .uid,
-                                          imageUrl: '',
-                                          isFeatured: false,
-                                        );
-
-                                  if (widget.isUpdate) {
-                                    await context
-                                        .read<ProductsCubit>()
-                                        .updateProduct(
-                                          dId: product!.pId,
-                                          data: baseProduct,
-                                        );
-                                  } else {
-                                    await context
-                                        .read<ProductsCubit>()
-                                        .addProduct(
-                                          product: baseProduct,
-                                          imageFile: imageFile!,
-                                        );
-                                  }
-                                } else {
-                                  Warning.showWarning(
-                                    context,
-                                    message: "Please Add Image",
-                                  );
-                                }
-                              }
-                            },
-                            text: state is ProductsFailer
-                                ? "Retry"
-                                : widget.isUpdate
-                                ? "Update Product"
-                                : "Add Product",
-                          );
-                  },
+    if (state is ProductDetailsFailure) {
+      return Scaffold(
+        appBar: appBar,
+        body: CustomProductErrorWidget(
+          message: state.errMessage,
+          onRetry: productId == null
+              ? null
+              : () => context.read<ProductsCubit>().getProductById(
+                  productId: productId,
                 ),
-              ],
-            ),
-          ),
         ),
-      ),
-    );
+      );
+    }
+
+    if (state is ProductsInitial && productId == null) {
+      return const Scaffold(
+        body: Center(child: Text('A product ID is required.')),
+      );
+    }
+
+    return Scaffold(appBar: appBar, body: const CustomProductLoadingWidget());
   }
 }

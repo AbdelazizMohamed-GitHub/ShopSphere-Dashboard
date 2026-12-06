@@ -28,13 +28,19 @@ class _CategoryDropdownState extends State<CustomDropdown> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedValue =
+        (widget.isUpdate ? widget.productCategory : selectedCategory)?.trim();
+    final initialValue = widget.categories.contains(selectedValue)
+        ? selectedValue
+        : null;
+
     return DropdownButtonFormField<String>(
-      initialValue: widget.isUpdate ? widget.productCategory : selectedCategory,
+      initialValue: initialValue,
       decoration: InputDecoration(
         fillColor: Colors.white,
         filled: true,
         hintText: widget.isUpdate
-            ? widget.productCategory
+            ? widget.productCategory?.trim()
             : selectedCategory ?? widget.text,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -42,10 +48,11 @@ class _CategoryDropdownState extends State<CustomDropdown> {
         return DropdownMenuItem<String>(value: category, child: Text(category));
       }).toList(),
       onChanged: (value) {
+        if (value == null) return;
         setState(() {
           selectedCategory = value;
         });
-        widget.onCategorySelected(value!);
+        widget.onCategorySelected(value);
       },
     );
   }

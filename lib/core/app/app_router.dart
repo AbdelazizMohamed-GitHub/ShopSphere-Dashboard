@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shop_sphere_dashboard/core/app/app_routes.dart';
 import 'package:shop_sphere_dashboard/core/service/firestore_service.dart';
@@ -16,6 +17,8 @@ import 'package:shop_sphere_dashboard/features/analytics/presention/view/screen/
 import 'package:shop_sphere_dashboard/features/analytics/presention/view/screen/product_list_screen.dart';
 import 'package:shop_sphere_dashboard/features/onboarding/presention/view/screen/onboarding_screen.dart';
 import 'package:shop_sphere_dashboard/features/products/domain/entity/proudct_entity.dart';
+import 'package:shop_sphere_dashboard/features/products/data/repo_impl/products_repo_impl.dart';
+import 'package:shop_sphere_dashboard/features/products/presention/controller/product_cubit/products_cubit.dart';
 import 'package:shop_sphere_dashboard/features/orders/domain/entity/order_entity.dart';
 import 'package:shop_sphere_dashboard/features/orders/presention/view/screen/orders_details.dart';
 import 'package:shop_sphere_dashboard/features/orders/presention/view/screen/orders_screen.dart';
@@ -41,6 +44,10 @@ OrderEntity? _orderFromExtra(Object? extra) => switch (extra) {
 
 String _notificationTokenFromExtra(Object? extra) =>
     extra is String ? extra : '';
+
+ProductsCubit _createProductsCubit() =>
+    ProductsCubit(productsRepo: getIt<ProductsRepoImpl>());
+
 GoRouter router = GoRouter(
   initialLocation: '/role-check',
   routes: [
@@ -52,13 +59,13 @@ GoRouter router = GoRouter(
       name: AppRoutes.getStarted,
       path: '/${AppRoutes.getStarted}',
       builder: (context, state) => const GetStartedScreen(),
-    ), GoRoute(
+    ),
+    GoRoute(
       name: AppRoutes.onBoarding,
       path: '/${AppRoutes.onBoarding}',
       builder: (context, state) => const OnboardingScreen(),
     ),
 
-    
     GoRoute(
       name: AppRoutes.login,
       path: '/${AppRoutes.login}',
@@ -77,7 +84,10 @@ GoRouter router = GoRouter(
     ),
 
     ShellRoute(
-      builder: (context, state, child) => DashBoardLayout(child: child),
+      builder: (context, state, child) => BlocProvider(
+        create: (_) => _createProductsCubit(),
+        child: DashBoardLayout(child: child),
+      ),
 
       routes: [
         GoRoute(
@@ -106,19 +116,18 @@ GoRouter router = GoRouter(
                 productId: s.pathParameters['id']!,
               ),
             ),
-           GoRoute(
-  name: 'productDetails',
-  path: ':pId',
-  builder: (context, state) {
-    final pId = state.pathParameters['pId']!;
-
-    return ProductDetailsScreen(
-      pId: pId,
-      tagId: 'product-$pId',
-      product: _productFromExtra(state.extra),
-    );
-  },
-),
+            GoRoute(
+              name: 'productDetails',
+              path: ':pId',
+              builder: (context, state) {
+                final pId = state.pathParameters['pId']!;
+                return ProductDetailsScreen(
+                  pId: pId,
+                  tagId: 'product-$pId',
+                  product: _productFromExtra(state.extra),
+                );
+              },
+            ),
           ],
         ),
 
@@ -185,8 +194,10 @@ GoRouter router = GoRouter(
             GoRoute(
               name: 'dashboardSearchResult',
               path: AppRoutes.dashboardSearchResult,
-              builder: (c, s) =>
-                  ProductsSearchResult(query: s.uri.queryParameters['q']!),
+              builder: (c, s) {
+                final query = s.uri.queryParameters['q']!;
+                return ProductsSearchResult(query: query);
+              },
             ),
           ],
         ),

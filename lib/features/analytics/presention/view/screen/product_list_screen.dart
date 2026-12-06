@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shop_sphere_dashboard/core/funcation/funcations.dart';
 import 'package:shop_sphere_dashboard/core/utils/responsive_layout.dart';
 import 'package:shop_sphere_dashboard/features/analytics/data/model/product_most_seller_model.dart';
 import 'package:shop_sphere_dashboard/features/analytics/presention/view/widget/custom_most_sold_product_item.dart';
@@ -15,6 +16,7 @@ class ProductListScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+         leading: AppFuncations.showDrawer(context),
         automaticallyImplyLeading: false,
         title: const Text('Most Sold Products'),
       ),

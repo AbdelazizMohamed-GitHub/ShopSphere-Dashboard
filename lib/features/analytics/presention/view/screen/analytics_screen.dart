@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shop_sphere_dashboard/core/app/app_routes.dart';
+import 'package:shop_sphere_dashboard/core/funcation/funcations.dart';
 import 'package:shop_sphere_dashboard/core/service/setup_locator.dart';
 import 'package:shop_sphere_dashboard/core/utils/responsive_layout.dart';
 import 'package:shop_sphere_dashboard/core/widget/custom_error_widget.dart';
 
 import 'package:shop_sphere_dashboard/features/analytics/data/repo_impl/analytics_repo_impl.dart';
 import 'package:shop_sphere_dashboard/features/analytics/presention/contoller/cubit/analytics_cubit.dart';
+import 'package:shop_sphere_dashboard/features/analytics/presention/view/screen/dashboard_layout.dart';
 import 'package:shop_sphere_dashboard/features/analytics/presention/view/widget/custom_chart_title.dart';
 import 'package:shop_sphere_dashboard/features/analytics/presention/view/widget/custom_order_over.dart';
 import 'package:shop_sphere_dashboard/features/analytics/presention/view/widget/custom_time_range.dart';
@@ -26,10 +28,9 @@ class AnalyticsScreen extends StatelessWidget {
       child: Builder(
         builder: (context) {
           return Scaffold(
-            appBar: isDesktop
-                ? null
-                : AppBar(
+            appBar:  AppBar(
                     automaticallyImplyLeading: false,
+                    leading: AppFuncations.showDrawer(context),
                     title: const Text('Analytics Dashboard'),
                     actions: [
                       IconButton(
