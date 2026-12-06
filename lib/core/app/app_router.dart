@@ -223,80 +223,56 @@ class _RoleCheckScreen extends StatefulWidget {
 }
 
 class _RoleCheckScreenState extends State<_RoleCheckScreen> {
-  Future<UserEntity>? _userFuture;
-  bool _isRedirecting = false;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
-    if (FirebaseAuth.instance.currentUser == null) {
-      _scheduleRedirect(AppRoutes.getStarted);
-    } else {
-      _loadUser();
+    _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      // على الويب لازم نستنى Firebase يرجّع الجلسة المحفوظة
+      final authUser = await FirebaseAuth.instance.authStateChanges().first;
+      if (!mounted) return;
+
+      if (authUser == null) {
+        context.goNamed(AppRoutes.getStarted);
+        return;
+      }
+
+      final user = await getIt<FirestoreService>().getUserData();
+      if (!mounted) return;
+
+      if (user.isStaff) {
+        context.go(AppRoutes.products);
+      } else {
+        Warning.showWarning(
+          context,
+          message: 'This application is for staff only',
+        );
+        context.goNamed(AppRoutes.login);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _hasError = true);
     }
   }
 
-  void _loadUser() {
-    _userFuture = getIt<FirestoreService>().getUserData();
-  }
-
-  void _scheduleRedirect(String routeName) {
-    if (_isRedirecting) return;
-    _isRedirecting = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.goNamed(routeName);
-      }
-    });
-  }
-
   void _retry() {
-    setState(() {
-      _isRedirecting = false;
-      _loadUser();
-    });
+    setState(() => _hasError = false);
+    _check();
   }
 
   @override
   Widget build(BuildContext context) {
-    final userFuture = _userFuture;
-    if (userFuture == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_hasError) {
+      return _RoleCheckError(
+        onRetry: _retry,
+        onSignIn: () => context.goNamed(AppRoutes.login),
+      );
     }
-
-    return FutureBuilder<UserEntity>(
-      future: userFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        if (snapshot.hasError || !snapshot.hasData) {
-          return _RoleCheckError(
-            onRetry: _retry,
-            onSignIn: () => context.goNamed(AppRoutes.login),
-          );
-        }
-
-        if (snapshot.data!.isStaff) {
-          _scheduleRedirect(AppRoutes.products);
-        } else {
-          _scheduleRedirect(AppRoutes.login);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              Warning.showWarning(
-                context,
-                message: 'This application is for staff only',
-              );
-            }
-          });
-        }
-
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      },
-    );
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }
 
