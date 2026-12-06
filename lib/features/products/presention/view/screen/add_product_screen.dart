@@ -167,26 +167,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
       if (wasSubmitting) {
         Warning.showWarning(context, message: 'Product Updated Successfully');
-        void _handleProductsState(BuildContext context, ProductsState state) {
-          if (state is ProductDetailsSuccess) {
-            final wasSubmitting = _isSubmitting;
-
-            setState(() {
-              _fillForm(state.product);
-              _isSubmitting = false;
-            });
-
-            if (wasSubmitting) {
-              Warning.showWarning(
-                context,
-                message: 'Product Updated Successfully',
-              );
-
-              context.go(AppRoutes.products);
-            }
-            return;
-          }
-        }
       }
       return;
     }

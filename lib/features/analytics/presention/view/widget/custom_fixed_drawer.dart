@@ -81,6 +81,7 @@ class CustomFixedDrawer extends StatelessWidget {
               leading: const Icon(Icons.logout),
               onTap: () async {
                 await getIt<AuthRepoImpl>().signOut();
+                // ignore: use_build_context_synchronously
                 context.goNamed(AppRoutes.getStarted);
               },
             ),

@@ -58,3 +58,5 @@ assets/firebase_service_account.json
 build/
 lib/core/app/app_keys.dart
 
+.vercel
+.env*

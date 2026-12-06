@@ -1,3 +1,5 @@
+// ignore_for_file: overridden_fields
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shop_sphere_dashboard/features/orders/data/model/cart_model.dart';
 import 'package:shop_sphere_dashboard/features/orders/data/model/addres_model.dart';
